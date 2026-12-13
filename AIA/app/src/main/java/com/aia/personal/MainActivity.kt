@@ -37,6 +37,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   val brand=LinearLayout(this).apply{orientation=1;setPadding(dp(12),0,0,0)}
   brand.addView(txt("AIA",24f,Color.WHITE,true));brand.addView(txt("AI PERSONAL COMPANION",10f,muted,true))
   head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
+  head.addView(txt("⚙",18f,muted,true).apply{setPadding(dp(9),dp(10),dp(9),dp(10));contentDescription="Pengaturan AI";setOnClickListener{startActivity(Intent(this@MainActivity,SettingsActivity::class.java))}})
   head.addView(txt("Keluar",11f,muted,true).apply{setPadding(dp(8),dp(10),dp(8),dp(10));setOnClickListener{FirebaseAuth.getInstance().signOut();startActivity(Intent(this@MainActivity,AuthActivity::class.java));finish()}})
   head.addView(txt("✧ MEMORI AKTIF",11f,Color.rgb(177,207,255),true).apply{setPadding(dp(12),dp(10),dp(12),dp(10));background=shape(Color.rgb(25,43,69),18)})
   root.addView(head)
