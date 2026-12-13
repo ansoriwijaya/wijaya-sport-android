@@ -45,6 +45,22 @@ class AuthActivity : ComponentActivity() {
         cornerRadius = radius * resources.displayMetrics.density
     }
 
+    // Replace the platform's default light rectangular Button styling with AIA's dark UI.
+    private fun styleAuthButton(button: Button, color: Int) {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        button.isAllCaps = false
+        button.setTextColor(Color.WHITE)
+        button.typeface = Typeface.DEFAULT_BOLD
+        button.background = rounded(color, 14)
+        button.minHeight = 0
+        button.minimumHeight = 0
+        button.minWidth = 0
+        button.minimumWidth = 0
+        button.setPadding(pad, 0, pad, 0)
+        button.gravity = Gravity.CENTER
+        button.stateListAnimator = null
+    }
+
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -103,10 +119,19 @@ class AuthActivity : ComponentActivity() {
         }
         form.addView(email, LinearLayout.LayoutParams(-1, 56))
         form.addView(password, LinearLayout.LayoutParams(-1, 56).apply { topMargin = 12 })
-        loginButton = Button(this).apply { text = "Masuk"; setOnClickListener { signIn() } }
-        registerButton = Button(this).apply { text = "Buat akun baru"; setOnClickListener { register() } }
+        loginButton = Button(this).apply {
+            text = "Masuk"
+            styleAuthButton(this, blue)
+            setOnClickListener { signIn() }
+        }
+        registerButton = Button(this).apply {
+            text = "Buat akun baru"
+            styleAuthButton(this, Color.rgb(48, 65, 94))
+            setOnClickListener { register() }
+        }
         googleButton = Button(this).apply {
             text = "Lanjutkan dengan Google"
+            styleAuthButton(this, Color.rgb(48, 65, 94))
             setOnClickListener { signInGoogle() }
         }
         form.addView(loginButton, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 18 })
@@ -241,7 +266,12 @@ class AuthActivity : ComponentActivity() {
                 }
             } catch (e: Exception) {
                 setBusy(false)
-                message.text = e.localizedMessage ?: "Login Google dibatalkan atau gagal."
+                val detail = e.localizedMessage.orEmpty()
+                message.text = if (detail.contains("No credentials available", ignoreCase = true)) {
+                    "Akun Google belum dapat dipilih. Pastikan akun Google sudah ditambahkan di HP, lalu coba lagi."
+                } else {
+                    detail.ifBlank { "Login Google dibatalkan atau gagal." }
+                }
             }
         }
     }
