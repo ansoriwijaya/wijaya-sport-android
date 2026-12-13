@@ -15,6 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.Executors
+import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private val prefs by lazy { getSharedPreferences("aia_local",MODE_PRIVATE) }
@@ -24,7 +25,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private var tts:TextToSpeech?=null; private var ttsReady=false
  private var endpoint="https://api.openai.com/v1"; private var model="gpt-4o-mini"
  private val bg=Color.rgb(8,12,23); private val panel=Color.rgb(19,27,43); private val accent=Color.rgb(111,151,255); private val muted=Color.rgb(157,172,199)
- override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);endpoint=prefs.getString("endpoint",endpoint)?:endpoint;model=prefs.getString("model",model)?:model;tts=TextToSpeech(this,this);buildUi();restoreMessages();refreshStatus()}
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);if(FirebaseAuth.getInstance().currentUser==null){startActivity(Intent(this,AuthActivity::class.java));finish();return};endpoint=prefs.getString("endpoint",endpoint)?:endpoint;model=prefs.getString("model",model)?:model;tts=TextToSpeech(this,this);buildUi();restoreMessages();refreshStatus()}
  override fun onInit(code:Int){ttsReady=code==TextToSpeech.SUCCESS;if(ttsReady)tts?.language=Locale("id","ID")}
  private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
  private fun shape(c:Int,r:Int=20)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat()}
@@ -36,6 +37,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   val brand=LinearLayout(this).apply{orientation=1;setPadding(dp(12),0,0,0)}
   brand.addView(txt("AIA",24f,Color.WHITE,true));brand.addView(txt("AI PERSONAL COMPANION",10f,muted,true))
   head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
+  head.addView(txt("Keluar",11f,muted,true).apply{setPadding(dp(8),dp(10),dp(8),dp(10));setOnClickListener{FirebaseAuth.getInstance().signOut();startActivity(Intent(this@MainActivity,AuthActivity::class.java));finish()}})
   head.addView(txt("✧ MEMORI AKTIF",11f,Color.rgb(177,207,255),true).apply{setPadding(dp(12),dp(10),dp(12),dp(10));background=shape(Color.rgb(25,43,69),18)})
   root.addView(head)
   status=txt("● Menyiapkan…",12f,muted).apply{setPadding(dp(2),dp(14),0,dp(10))};root.addView(status)
