@@ -1,17 +1,15 @@
-# AIA Personal — Foundation V1
+# AIA — Standalone Personal AI Assistant
 
-AIA is a personal Android assistant designed around Indonesian conversation, privacy, persistent local memory, voice, and an optional gaming companion overlay.
+AIA is a single Android assistant application focused on natural conversation, user-controlled memory, privacy and optional voice. It is intended to offer a ChatGPT-like experience through a real model integration; this repository is under active development and is not yet equivalent to ChatGPT.
 
-## Cost-first strategy
-- No paid API key is required by this starter.
-- Local-first app shell and storage; online AI providers are optional adapters and must be opt-in.
-- Free hosted inference is best-effort, may impose quotas/change terms, and is never promised as unlimited.
-- Do not put provider secrets or personal access tokens in the APK or repository.
+## Cost and model strategy
+- App shell and local memory do not require paid API usage.
+- A capable hosted model may require an account, quota or payment. Free endpoints can change or impose limits; unlimited free inference is not guaranteed.
+- On-device models may enable offline use but need suitable device resources and can be less capable.
+- Never embed provider secret keys in source code or APK.
 
 ## Current implementation
-This foundation is an Android Kotlin app shell. It is not yet a full conversational AI engine, voice assistant, persistent semantic memory, or floating overlay. Those are tracked in ROADMAP.md.
+Android Kotlin scaffold with basic chat interface, local conversation persistence and explicit local notes. Model gateway/provider integration, voice and release hardening remain in progress.
 
 ## Build
-From this directory:
-`gradle assembleDebug`
-Requires Android SDK and Java 17. GitHub Actions workflow builds the debug APK.
+From this directory: `gradle assembleDebug`. Java 17 and Android SDK platform 35 are configured in CI.
