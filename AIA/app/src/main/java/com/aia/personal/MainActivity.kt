@@ -106,7 +106,7 @@ class MainActivity : Activity() {
         composer.addView(send, LinearLayout.LayoutParams(dp(48), dp(48)))
         val cp = LinearLayout.LayoutParams(-1, -2); cp.topMargin = dp(10)
         root.addView(composer, cp)
-        root.addView(text("Percakapan disimpan di perangkat", 11f, Color.GRAY).apply { gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0 })
+        root.addView(text("Percakapan disimpan di perangkat", 11f, Color.GRAY).apply { gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0) })
         setContentView(root)
     }
 
