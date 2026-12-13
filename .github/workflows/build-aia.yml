@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'AIA/**'
+      - '.github/workflows/build-aia.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
