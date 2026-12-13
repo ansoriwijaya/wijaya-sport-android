@@ -1,26 +1,37 @@
-# AIA Architecture
+# AIA Architecture — Standalone AI Assistant
 
-## Principles
-1. Local-first and cost-aware.
-2. Clear separation between UI, assistant orchestration, storage, and provider adapters.
-3. Consent before microphone, overlay, accessibility, notification, or other sensitive capabilities.
-4. Secrets never embedded in client APK.
-5. Provider failure must degrade gracefully to local utilities, not pretend that an AI response was generated.
+AIA is a single-purpose personal AI assistant, inspired by conversational products such as ChatGPT. Gaming companion, Game Space, overlays and performance-control features are explicitly out of scope.
 
-## Components
-- Android UI: chat surface, status/settings, later voice and game companion.
-- Assistant orchestrator: intent routing, context assembly, provider selection and response normalization.
-- Memory repository: explicit user memories and conversation history stored locally; export/delete controls.
-- AI router: local model adapter first when available; optional user-configured remote adapter; provider availability/cost checks.
-- Voice: Android SpeechRecognizer and TextToSpeech; permission requested only when invoked.
-- Gaming companion: separate optional overlay service, enabled manually through Android's overlay settings. No root or hidden performance-control claims.
-- Security: Android Keystore for any locally stored credentials; encrypted preferences/database where feasible; redact logs.
+## Product goals
+- Natural chat interface with conversation history.
+- User-controlled persistent memory.
+- Optional voice input and spoken responses.
+- A provider-neutral AI engine: local model when practical, plus opt-in online inference.
+- Honest fallback behavior when no model/network/quota is available.
+- Cost transparency; no promise of unlimited free hosted inference.
+
+## Layers
+1. Android presentation: chat, conversation list, settings, memory manager.
+2. Conversation orchestrator: prompt/context assembly, history truncation, response state and error handling.
+3. Memory repository: explicit memories, local history, edit/export/delete controls.
+4. Model gateway interface: streaming/non-streaming generation, model capabilities, timeout and quota errors.
+5. Provider adapters: local runtime adapter and optional remote provider adapter. Provider secrets must never be hardcoded in APK.
+6. Voice layer: Android SpeechRecognizer and TextToSpeech, activated with clear user consent.
+7. Privacy/security: local-first data, Android Keystore for credentials, no sensitive logging, clear consent and deletion.
 
 ## Request flow
-User input -> UI -> orchestrator -> consent/context check -> selected local or opt-in provider -> normalized response -> UI -> optional memory write after explicit/clear policy.
+User -> chat UI -> orchestrator -> relevant history + approved memories -> selected model adapter -> response -> UI -> optional memory update.
 
-## Authentication and tokens
-- No login/token auth is implemented in this scaffold.
-- Never store GitHub OAuth credentials, OpenAI keys, or other provider secrets in source, assets, Gradle files, or APK.
-- For remote providers, use a backend broker with server-side secrets or user-supplied credentials stored encrypted locally; warn that client-side keys can be extracted.
-- GitHub Actions GITHUB_TOKEN is CI-scoped and must not be copied into app code.
+## AI quality
+AIA should not be described as equivalent to ChatGPT until it actually connects to a capable model. A small on-device model can provide offline capability but will vary by device and quality. Hosted models may be stronger but can have quotas, costs, connectivity and provider restrictions. The router should disclose which mode is active.
+
+## Phased delivery
+- Foundation: Android build, chat UI, local history/memory.
+- Model gateway: interface, robust error handling, settings and provider status.
+- First real model adapter: opt-in remote API or compatible endpoint, server-side secret broker preferred.
+- Local model adapter: evaluate Android-compatible runtimes/models based on device memory, latency and license.
+- Voice: speech-to-text and text-to-speech.
+- Hardening: privacy controls, export/delete, tests, release signing and APK validation.
+
+## Not included
+Game Space, gaming overlay, performance boosting, root tools, floating gaming panels.
