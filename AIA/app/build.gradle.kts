@@ -19,6 +19,7 @@ android {
     }
 }
 dependencies {
+    implementation("androidx.activity:activity-ktx:1.10.1")
     implementation(platform("com.google.firebase:firebase-bom:34.17.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("androidx.credentials:credentials:1.3.0")
