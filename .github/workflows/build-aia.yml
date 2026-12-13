@@ -1,4 +1,4 @@
-name: Build AIA debug APK
+name: Build AIA debug APK and print signing fingerprints
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Create CI debug signing certificate and print fingerprints
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "=== AIA CI DEBUG CERTIFICATE ==="
+          keytool -list -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
         with:
