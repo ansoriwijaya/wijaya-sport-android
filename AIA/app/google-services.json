@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "368329723491",
+    "project_id": "aia-personal-5c242",
+    "storage_bucket": "aia-personal-5c242.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:368329723491:android:4ada6774ee27c3767bf256",
+        "android_client_info": {
+          "package_name": "com.aia.personal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2PVzCO_ubAkj_DxxjMOW3B43UD7CErSI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
