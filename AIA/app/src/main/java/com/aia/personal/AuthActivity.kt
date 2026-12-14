@@ -68,8 +68,11 @@ class AuthActivity : ComponentActivity() {
             setPadding(26, 36, 26, 24)
             setBackgroundColor(navy)
         }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val logo = TextView(this).apply {
             text = "✦"
             textSize = 30f
