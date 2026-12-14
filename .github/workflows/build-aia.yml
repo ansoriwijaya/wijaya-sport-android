@@ -14,20 +14,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Create CI debug signing certificate and print fingerprints
+      - name: Configure stable CI debug signing certificate
+        env:
+          AIA_DEBUG_KEYSTORE_BASE64: ${{ secrets.AIA_DEBUG_KEYSTORE_BASE64 }}
+          AIA_DEBUG_STORE_PASSWORD: ${{ secrets.AIA_DEBUG_STORE_PASSWORD }}
+          AIA_DEBUG_KEY_ALIAS: ${{ secrets.AIA_DEBUG_KEY_ALIAS }}
+          AIA_DEBUG_KEY_PASSWORD: ${{ secrets.AIA_DEBUG_KEY_PASSWORD }}
         run: |
           mkdir -p "$HOME/.android"
-          keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
-          echo "=== AIA CI DEBUG CERTIFICATE ==="
-          keytool -list -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey
+          if [ -n "$AIA_DEBUG_KEYSTORE_BASE64" ] && [ -n "$AIA_DEBUG_STORE_PASSWORD" ] && [ -n "$AIA_DEBUG_KEY_ALIAS" ] && [ -n "$AIA_DEBUG_KEY_PASSWORD" ]; then
+            echo "$AIA_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+            echo "Using persistent signing keystore from GitHub Actions Secrets."
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass "$AIA_DEBUG_STORE_PASSWORD" -alias "$AIA_DEBUG_KEY_ALIAS"
+          else
+            echo "::warning::Persistent signing secrets are not configured; generating an ephemeral debug key. Google sign-in fingerprints will change on the next run."
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          fi
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
         with:
