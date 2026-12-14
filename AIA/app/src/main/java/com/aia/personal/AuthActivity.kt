@@ -169,7 +169,6 @@ class AuthActivity : ComponentActivity() {
             setPadding(8, 18, 8, 0)
         }
         content.addView(message)
-        scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         val webClientId = resources.getIdentifier("default_web_client_id", "string", packageName)
