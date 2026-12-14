@@ -74,7 +74,7 @@ class AuthActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         // Fill the viewport so the complete branding + login form is centered.
-        scroll.addView(content, ScrollView.LayoutParams(-1, -1))
+        scroll.addView(content, android.widget.FrameLayout.LayoutParams(-1, -1))
         val logoShape = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.rgb(91, 117, 255), Color.rgb(155, 91, 255))
