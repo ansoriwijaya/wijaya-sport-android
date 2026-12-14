@@ -71,17 +71,28 @@ class AuthActivity : ComponentActivity() {
         val scroll = ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // Move the login group down slightly, not to screen center.
-            setPadding(0, (32 * resources.displayMetrics.density).toInt(), 0, 0)
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        // Fill the viewport so the complete branding + login form is centered.
+        scroll.addView(content, ScrollView.LayoutParams(-1, -1))
+        val logoShape = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(91, 117, 255), Color.rgb(155, 91, 255))
+        ).apply {
+            shape = GradientDrawable.OVAL
+            setStroke((2 * resources.displayMetrics.density).toInt(), Color.rgb(185, 197, 255))
         }
         val logo = TextView(this).apply {
-            text = "✦"
-            textSize = 30f
+            text = "AIA"
+            textSize = 24f
+            letterSpacing = 0.12f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = rounded(blue, 22)
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            background = logoShape
+            elevation = (8 * resources.displayMetrics.density)
         }
-        content.addView(logo, LinearLayout.LayoutParams(68, 68).apply { gravity = Gravity.CENTER; bottomMargin = 18 })
+        content.addView(logo, LinearLayout.LayoutParams(78, 78).apply { gravity = Gravity.CENTER; bottomMargin = 20 })
         content.addView(TextView(this).apply {
             text = "Selamat datang di AIA"
             textSize = 27f
