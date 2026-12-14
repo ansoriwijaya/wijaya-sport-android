@@ -226,13 +226,20 @@ class AuthActivity : ComponentActivity() {
         setBusy(true)
         auth.createUserWithEmailAndPassword(pair.first, pair.second).addOnCompleteListener(this) { task ->
             if (task.isSuccessful) {
-                auth.currentUser?.sendEmailVerification()?.addOnCompleteListener {
+                auth.currentUser?.sendEmailVerification()?.addOnCompleteListener { verificationTask ->
+                    // Always sign out after registration; verification is required before entering AIA.
                     auth.signOut()
                     setBusy(false)
-                    message.text = "Akun dibuat. Buka email untuk verifikasi, lalu masuk kembali."
+                    message.text = if (verificationTask.isSuccessful) {
+                        "Akun berhasil dibuat dan email verifikasi dikirim. Periksa Inbox/Spam, verifikasi, lalu masuk."
+                    } else {
+                        val reason = verificationTask.exception?.localizedMessage
+                        "Akun berhasil dibuat, tetapi email verifikasi tidak terkirim. \\${reason ?: "Periksa koneksi, lalu tekan Masuk untuk mencoba kirim ulang."}"
+                    }
                 } ?: run {
+                    auth.signOut()
                     setBusy(false)
-                    message.text = "Akun dibuat, tetapi email verifikasi gagal dikirim. Coba masuk untuk mengirim ulang."
+                    message.text = "Akun berhasil dibuat, tetapi Firebase tidak menemukan sesi untuk mengirim verifikasi. Coba Masuk untuk mengirim ulang."
                 }
             } else {
                 setBusy(false)
