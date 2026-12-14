@@ -71,7 +71,8 @@ class AuthActivity : ComponentActivity() {
         val scroll = ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
+            // Move the login group down slightly, not to screen center.
+            setPadding(0, (32 * resources.displayMetrics.density).toInt(), 0, 0)
         }
         val logo = TextView(this).apply {
             text = "✦"
