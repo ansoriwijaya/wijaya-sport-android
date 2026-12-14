@@ -83,16 +83,23 @@ class AuthActivity : ComponentActivity() {
             setStroke((2 * resources.displayMetrics.density).toInt(), Color.rgb(185, 197, 255))
         }
         val logo = TextView(this).apply {
-            text = "✦\nAIA"
-            textSize = 20f
-            letterSpacing = 0.12f
+            text = "✦"
+            textSize = 34f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
             background = logoShape
             elevation = (8 * resources.displayMetrics.density)
         }
-        content.addView(logo, LinearLayout.LayoutParams(78, 78).apply { gravity = Gravity.CENTER; bottomMargin = 20 })
+        content.addView(logo, LinearLayout.LayoutParams(78, 78).apply { gravity = Gravity.CENTER; bottomMargin = 10 })
+        content.addView(TextView(this).apply {
+            text = "AIA"
+            textSize = 19f
+            letterSpacing = 0.20f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(198, 204, 255))
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18 })
         content.addView(TextView(this).apply {
             text = "Selamat datang di AIA"
             textSize = 27f
