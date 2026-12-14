@@ -83,8 +83,8 @@ class AuthActivity : ComponentActivity() {
             setStroke((2 * resources.displayMetrics.density).toInt(), Color.rgb(185, 197, 255))
         }
         val logo = TextView(this).apply {
-            text = "AIA"
-            textSize = 24f
+            text = "✦\nAIA"
+            textSize = 20f
             letterSpacing = 0.12f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -209,9 +209,13 @@ class AuthActivity : ComponentActivity() {
                 val user = auth.currentUser
                 if (user?.isEmailVerified == true) openApp()
                 else {
-                    user?.sendEmailVerification()
-                    auth.signOut()
-                    message.text = "Email belum diverifikasi. Tautan verifikasi telah dikirim; periksa kotak masuk email."
+                    user?.sendEmailVerification()?.addOnCompleteListener { sent ->
+                        auth.signOut()
+                        message.text = if (sent.isSuccessful) "Email belum diverifikasi. Tautan verifikasi baru telah dikirim; periksa Inbox dan Spam." else "Email belum diverifikasi. Pengiriman ulang gagal; periksa koneksi lalu coba masuk lagi."
+                    } ?: run {
+                        auth.signOut()
+                        message.text = "Email belum diverifikasi. Masuk kembali untuk meminta tautan verifikasi."
+                    }
                 }
             } else message.text = task.exception?.localizedMessage ?: "Tidak dapat masuk. Periksa email dan kata sandi."
         }
@@ -281,8 +285,10 @@ class AuthActivity : ComponentActivity() {
             } catch (e: Exception) {
                 setBusy(false)
                 val detail = e.localizedMessage.orEmpty()
-                message.text = if (detail.contains("No credentials available", ignoreCase = true)) {
-                    "Akun Google belum dapat dipilih. Pastikan akun Google sudah ditambahkan di HP, lalu coba lagi."
+                message.text = if (detail.contains("No credentials available", ignoreCase = true) || detail.contains("NoCredential", ignoreCase = true)) {
+                    "Google belum memberikan kredensial ke AIA. Pastikan provider Google aktif di Firebase Authentication, OAuth Web Client ID tersedia, SHA-1/SHA-256 aplikasi terdaftar, Google Play Services diperbarui, dan akun Google sudah masuk di HP. Coba lagi setelah itu."
+                } else if (detail.contains("developer", ignoreCase = true) || detail.contains("10", ignoreCase = true)) {
+                    "Konfigurasi OAuth aplikasi tidak cocok. Periksa SHA-1/SHA-256 sertifikat debug/release dan package com.aia.personal di Firebase Project Settings."
                 } else {
                     detail.ifBlank { "Login Google dibatalkan atau gagal." }
                 }
