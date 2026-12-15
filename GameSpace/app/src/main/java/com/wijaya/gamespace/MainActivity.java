@@ -2,300 +2,567 @@ package com.wijaya.gamespace;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.NotificationManager;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
 public class MainActivity extends Activity {
-    private static final int REQUEST_OVERLAY = 4101;
-    private static final int REQUEST_NOTIFICATIONS = 4102;
+    private final int bg = Color.rgb(5, 13, 24);
+    private final int surface = Color.rgb(14, 29, 46);
+    private final int surface2 = Color.rgb(20, 43, 64);
+    private final int cyan = Color.rgb(64, 225, 245);
+    private final int white = Color.rgb(238, 247, 255);
+    private final int muted = Color.rgb(148, 174, 197);
+    private final int green = Color.rgb(91, 228, 177);
 
-    private TextView permissionStatus;
-    private TextView serviceStatus;
-    private boolean pendingOverlayPermission;
-
-    private final int bg = Color.rgb(7, 17, 29);
-    private final int surface = Color.rgb(15, 31, 48);
-    private final int surface2 = Color.rgb(20, 42, 62);
-    private final int cyan = Color.rgb(80, 223, 247);
-    private final int white = Color.rgb(239, 248, 255);
-    private final int muted = Color.rgb(150, 174, 194);
+    private LinearLayout gameList;
+    private TextView statBattery;
+    private TextView statTemp;
+    private TextView statRam;
+    private TextView focusButton;
+    private TextView overlayStatus;
+    private SeekBar brightnessBar;
+    private TextView brightnessValue;
+    private boolean showAllApps = false;
+    private boolean ignoreBrightnessCallback = false;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        Window window = getWindow();
-        window.setStatusBarColor(bg);
-        window.setNavigationBarColor(bg);
-        window.getDecorView().setSystemUiVisibility(0);
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        Window w = getWindow();
+        w.setStatusBarColor(bg);
+        w.setNavigationBarColor(bg);
+        w.getDecorView().setSystemUiVisibility(0);
         buildScreen();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        refreshStatus();
+        refreshDeviceStats();
+        refreshFocusButton();
+        refreshOverlayStatus();
+        refreshBrightness();
+        if (gameList != null) renderGames();
     }
 
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(22), dp(26), dp(22), dp(28));
+        root.setPadding(dp(20), dp(22), dp(20), dp(30));
         root.setBackgroundColor(bg);
         scroll.addView(root);
 
-        TextView brand = text("W I J A Y A   /   G A M I N G   T O O L S", 11, cyan, true);
-        brand.setLetterSpacing(0.08f);
-        root.addView(brand, matchWrap());
-        addSpace(root, 15);
+        TextView eyebrow = text("W I J A Y A   /   X   E D I T I O N", 10, cyan, true);
+        eyebrow.setLetterSpacing(.12f);
+        root.addView(eyebrow, match());
+        space(root, 9);
 
-        TextView title = text("GAME SPACE", 31, white, true);
+        TextView title = text("GAME SPACE X", 30, white, true);
         title.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        root.addView(title, matchWrap());
+        root.addView(title, match());
+        root.addView(text("Gaming command center  •  Android", 13, muted, false), match());
+        space(root, 18);
 
-        TextView subtitle = text("Panel gaming melayang untuk Android", 14, muted, false);
-        root.addView(subtitle, matchWrap());
-        addSpace(root, 24);
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(stats, match());
+        statBattery = statCard(stats, "BATERAI", "--", "daya");
+        statTemp = statCard(stats, "SUHU", "--", "baterai");
+        statRam = statCard(stats, "RAM TERSEDIA", "--", "sistem");
 
-        LinearLayout hero = card(surface2, 22);
-        root.addView(hero, matchWrap());
-        hero.setPadding(dp(18), dp(20), dp(18), dp(20));
-
-        TextView eyebrow = text("FLOATING CONTROL PANEL", 10, cyan, true);
-        eyebrow.setLetterSpacing(0.09f);
-        hero.addView(eyebrow, matchWrap());
-        addSpace(hero, 10);
-
-        TextView heroTitle = text("Kontrol cepat\ndi atas game.", 25, white, true);
-        heroTitle.setLineSpacing(dp(2), 1f);
-        hero.addView(heroTitle, matchWrap());
-
+        space(root, 18);
+        LinearLayout hero = card(surface2, 20);
+        hero.setPadding(dp(17), dp(18), dp(17), dp(18));
+        root.addView(hero, match());
+        TextView heroTag = text("GAMING SESSION CONTROL", 10, cyan, true);
+        heroTag.setLetterSpacing(.08f);
+        hero.addView(heroTag, match());
+        space(hero, 7);
+        hero.addView(text("Persiapkan. Fokus. Main.", 21, white, true), match());
         TextView heroBody = text(
-            "Aktifkan gelembung kecil, lalu buka panel tanpa harus keluar dari permainan.",
-            13, muted, false
-        );
-        heroBody.setLineSpacing(dp(4), 1f);
-        hero.addView(heroBody, matchWrap());
-        addSpace(hero, 18);
-
-        permissionStatus = text("Memeriksa izin overlay…", 12, muted, true);
-        hero.addView(permissionStatus, matchWrap());
-        serviceStatus = text("Panel belum aktif", 12, muted, false);
-        hero.addView(serviceStatus, matchWrap());
-        addSpace(hero, 16);
-
-        TextView start = actionButton("AKTIFKAN FLOATING PANEL", cyan, Color.rgb(5, 24, 35));
-        hero.addView(start, new LinearLayout.LayoutParams(-1, dp(54)));
-        start.setOnClickListener(v -> activateOverlay());
-
-        TextView stop = actionButton("MATIKAN PANEL", Color.rgb(37, 59, 76), white);
-        LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(-1, dp(48));
-        stopLp.topMargin = dp(10);
-        hero.addView(stop, stopLp);
-        stop.setOnClickListener(v -> stopOverlay());
-
-        addSpace(root, 22);
-
-        TextView toolsTitle = text("FITUR DI DALAM PANEL", 12, white, true);
-        toolsTitle.setLetterSpacing(0.06f);
-        root.addView(toolsTitle, matchWrap());
-        addSpace(root, 10);
-
-        LinearLayout tools = card(surface, 18);
-        tools.setPadding(dp(16), dp(14), dp(16), dp(14));
-        root.addView(tools, matchWrap());
-        addToolRow(tools, "01", "Kontrol volume", "Naik, turun, dan mute audio game");
-        addDivider(tools);
-        addToolRow(tools, "02", "Stopwatch sesi", "Catat durasi bermain langsung dari panel");
-        addDivider(tools);
-        addToolRow(tools, "03", "Gelembung draggable", "Geser ke sisi layar dan sembunyikan panel");
-
-        addSpace(root, 22);
-        TextView howTitle = text("CARA MENGGUNAKAN", 12, white, true);
-        howTitle.setLetterSpacing(0.06f);
-        root.addView(howTitle, matchWrap());
-        addSpace(root, 10);
-
-        LinearLayout how = card(surface, 18);
-        how.setPadding(dp(16), dp(15), dp(16), dp(15));
-        root.addView(how, matchWrap());
-        addStep(how, "1", "Izinkan tampil di atas aplikasi lain saat diminta.");
-        addStep(how, "2", "Tekan Aktifkan Floating Panel.");
-        addStep(how, "3", "Buka game favoritmu. Gelembung WG tetap berada di atas layar.");
-        addStep(how, "4", "Ketuk gelembung untuk membuka panel. Tekan Matikan untuk menutupnya.");
-
-        addSpace(root, 18);
-        TextView note = text(
-            "CATATAN JUJUR\nAplikasi ini menyediakan kontrol overlay, bukan overclock. " +
-            "Aplikasi biasa tidak dapat menjamin kenaikan FPS, membersihkan RAM game lain, " +
-            "atau memperbaiki ping. Sebagian game dapat membatasi overlay.",
+            "Kelola game, kurangi gangguan, dan buka panel gaming kapan saja.",
             12, muted, false
         );
-        note.setLineSpacing(dp(4), 1f);
-        root.addView(note, matchWrap());
+        heroBody.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams bodyLp = match();
+        bodyLp.topMargin = dp(5);
+        hero.addView(heroBody, bodyLp);
+        space(hero, 14);
 
-        TextView version = text("WIJAYA GAME SPACE  •  V1.0.0", 10, muted, true);
+        LinearLayout heroButtons = new LinearLayout(this);
+        heroButtons.setOrientation(LinearLayout.HORIZONTAL);
+        hero.addView(heroButtons, match());
+        TextView startOverlay = button("AKTIFKAN PANEL", cyan, Color.rgb(4, 25, 35));
+        heroButtons.addView(startOverlay, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        startOverlay.setOnClickListener(v -> activateOverlay());
+        TextView stopOverlay = button("MATIKAN", Color.rgb(41, 61, 80), white);
+        LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        stopLp.leftMargin = dp(8);
+        heroButtons.addView(stopOverlay, stopLp);
+        stopOverlay.setOnClickListener(v -> stopOverlay());
+        overlayStatus = text("Panel belum aktif", 11, muted, false);
+        LinearLayout.LayoutParams osLp = match();
+        osLp.topMargin = dp(10);
+        hero.addView(overlayStatus, osLp);
+
+        sectionTitle(root, "GAME LIBRARY", "Game yang terpasang di perangkat");
+        LinearLayout library = card(surface, 18);
+        library.setPadding(dp(14), dp(14), dp(14), dp(14));
+        root.addView(library, match());
+        LinearLayout libraryHeader = new LinearLayout(this);
+        libraryHeader.setGravity(Gravity.CENTER_VERTICAL);
+        library.addView(libraryHeader, match());
+        TextView libraryLabel = text("APLIKASI SIAP DIMAINKAN", 10, cyan, true);
+        libraryLabel.setLetterSpacing(.04f);
+        libraryHeader.addView(libraryLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView refresh = button("↻", surface2, white);
+        libraryHeader.addView(refresh, new LinearLayout.LayoutParams(dp(38), dp(34)));
+        refresh.setOnClickListener(v -> renderGames());
+        TextView toggleApps = text("Tampilkan semua aplikasi", 11, muted, true);
+        LinearLayout.LayoutParams toggleLp = match();
+        toggleLp.topMargin = dp(10);
+        library.addView(toggleApps, toggleLp);
+        toggleApps.setOnClickListener(v -> {
+            showAllApps = !showAllApps;
+            toggleApps.setText(showAllApps ? "Tampilkan kategori game saja" : "Tampilkan semua aplikasi");
+            renderGames();
+        });
+        gameList = new LinearLayout(this);
+        gameList.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams glp = match();
+        glp.topMargin = dp(8);
+        library.addView(gameList, glp);
+
+        sectionTitle(root, "MODE KOMPETITIF", "Persiapan yang bekerja melalui izin Android");
+        LinearLayout focus = card(surface, 18);
+        focus.setPadding(dp(15), dp(15), dp(15), dp(15));
+        root.addView(focus, match());
+        LinearLayout focusHead = new LinearLayout(this);
+        focusHead.setGravity(Gravity.CENTER_VERTICAL);
+        focus.addView(focusHead, match());
+        LinearLayout focusCopy = new LinearLayout(this);
+        focusCopy.setOrientation(LinearLayout.VERTICAL);
+        focusHead.addView(focusCopy, new LinearLayout.LayoutParams(0, -2, 1f));
+        focusCopy.addView(text("FOCUS SHIELD", 14, white, true), match());
+        focusCopy.addView(text("Heningkan notifikasi selama sesi bermain", 11, muted, false), match());
+        focusButton = button("AKTIFKAN FOKUS", surface2, cyan);
+        focusHead.addView(focusButton, new LinearLayout.LayoutParams(dp(142), dp(42)));
+        focusButton.setOnClickListener(v -> toggleFocusMode());
+        space(focus, 9);
+        TextView focusNote = text(
+            "Memerlukan akses Jangan Ganggu. Mode ini dapat dipulihkan ke pengaturan sebelumnya dari tombol yang sama.",
+            10, muted, false
+        );
+        focusNote.setLineSpacing(dp(3), 1f);
+        focus.addView(focusNote, match());
+
+        sectionTitle(root, "DISPLAY TUNING", "Kontrol kecerahan layar");
+        LinearLayout display = card(surface, 18);
+        display.setPadding(dp(15), dp(14), dp(15), dp(14));
+        root.addView(display, match());
+        LinearLayout displayHead = new LinearLayout(this);
+        displayHead.setGravity(Gravity.CENTER_VERTICAL);
+        display.addView(displayHead, match());
+        displayHead.addView(text("Kecerahan layar", 13, white, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        brightnessValue = text("--%", 13, cyan, true);
+        displayHead.addView(brightnessValue, wrap());
+        brightnessBar = new SeekBar(this);
+        brightnessBar.setMax(100);
+        brightnessBar.setProgressTintList(android.content.res.ColorStateList.valueOf(cyan));
+        brightnessBar.setThumbTintList(android.content.res.ColorStateList.valueOf(white));
+        LinearLayout.LayoutParams seekLp = match();
+        seekLp.topMargin = dp(7);
+        display.addView(brightnessBar, seekLp);
+        brightnessBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                brightnessValue.setText(progress + "%");
+                if (fromUser && !ignoreBrightnessCallback && Settings.System.canWrite(MainActivity.this)) {
+                    int level = Math.max(5, Math.min(255, Math.round(progress * 2.55f)));
+                    Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                    Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, level);
+                }
+            }
+        });
+        TextView brightnessPermission = button("IZINKAN KONTROL KECERAHAN", surface2, cyan);
+        LinearLayout.LayoutParams bp = match();
+        bp.topMargin = dp(8);
+        display.addView(brightnessPermission, bp);
+        brightnessPermission.setOnClickListener(v -> requestBrightnessPermission());
+
+        sectionTitle(root, "VOICE FX STUDIO", "Eksperimen efek suara dari rekaman");
+        LinearLayout voice = card(surface, 18);
+        voice.setPadding(dp(15), dp(15), dp(15), dp(15));
+        root.addView(voice, match());
+        voice.addView(text("VOICE LAB", 15, white, true), match());
+        TextView voiceBody = text(
+            "Rekam suara, lalu dengarkan versi Deep, High, atau Chipmunk. Hasilnya diproses di aplikasi dan bukan mikrofon virtual untuk voice chat game.",
+            11, muted, false
+        );
+        voiceBody.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams vb = match();
+        vb.topMargin = dp(5);
+        voice.addView(voiceBody, vb);
+        TextView openVoice = button("BUKA VOICE FX STUDIO", cyan, Color.rgb(4, 25, 35));
+        LinearLayout.LayoutParams ov = match();
+        ov.topMargin = dp(12);
+        voice.addView(openVoice, ov);
+        openVoice.setOnClickListener(v -> startActivity(new Intent(this, VoiceFxActivity.class)));
+
+        sectionTitle(root, "TOOLS & DEVICE CARE", "Pintasan ke pengaturan resmi perangkat");
+        LinearLayout tools = card(surface, 18);
+        tools.setPadding(dp(13), dp(12), dp(13), dp(12));
+        root.addView(tools, match());
+        addTool(tools, "Kelola aplikasi", "Lihat info aplikasi dan hentikan manual dari halaman sistem", "BUKA", () ->
+            startActivity(new Intent(Settings.ACTION_APPLICATION_SETTINGS)));
+        line(tools);
+        addTool(tools, "Pengaturan baterai", "Periksa pemakaian daya dan aplikasi boros", "BUKA", () ->
+            openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS, Settings.ACTION_SETTINGS));
+        line(tools);
+        addTool(tools, "Info perangkat", "Buka informasi perangkat dan status sistem", "BUKA", () ->
+            openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS, Settings.ACTION_SETTINGS));
+
+        space(root, 18);
+        TextView honesty = text(
+            "CATATAN TEKNIS\nGame Space X tidak melakukan overclock atau memalsukan FPS. Android tidak memberi APK biasa hak untuk mematikan paksa aplikasi lain. Voice FX saat ini bekerja pada rekaman di studio, bukan sebagai mikrofon virtual di game. Data suhu berasal dari sensor baterai yang dilaporkan sistem.",
+            10, muted, false
+        );
+        honesty.setLineSpacing(dp(4), 1f);
+        root.addView(honesty, match());
+
+        TextView version = text("WIJAYA GAME SPACE X  •  V2.0.0", 10, muted, true);
         version.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams versionLp = matchWrap();
-        versionLp.topMargin = dp(28);
+        LinearLayout.LayoutParams versionLp = match();
+        versionLp.topMargin = dp(24);
         root.addView(version, versionLp);
 
         setContentView(scroll);
-        refreshStatus();
+        renderGames();
+        refreshDeviceStats();
+        refreshFocusButton();
+        refreshOverlayStatus();
+        refreshBrightness();
+    }
+
+    private void renderGames() {
+        if (gameList == null) return;
+        gameList.removeAllViews();
+        Intent query = new Intent(Intent.ACTION_MAIN, null);
+        query.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> found = getPackageManager().queryIntentActivities(query, 0);
+        ArrayList<ResolveInfo> userApps = new ArrayList<>();
+        ArrayList<ResolveInfo> games = new ArrayList<>();
+        for (ResolveInfo info : found) {
+            if (info.activityInfo == null || info.activityInfo.packageName.equals(getPackageName())) continue;
+            ApplicationInfo app = info.activityInfo.applicationInfo;
+            if ((app.flags & ApplicationInfo.FLAG_SYSTEM) == 0) userApps.add(info);
+            if ((app.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && app.category == ApplicationInfo.CATEGORY_GAME) {
+                games.add(info);
+            }
+        }
+        Comparator<ResolveInfo> byName = (a, b) -> Collator.getInstance(new Locale("id", "ID"))
+            .compare(String.valueOf(a.loadLabel(getPackageManager())), String.valueOf(b.loadLabel(getPackageManager())));
+        Collections.sort(userApps, byName);
+        Collections.sort(games, byName);
+
+        List<ResolveInfo> shown = showAllApps || games.isEmpty() ? userApps : games;
+        if (shown.isEmpty()) {
+            gameList.addView(text("Belum ada aplikasi yang bisa ditampilkan.", 11, muted, false), match());
+            return;
+        }
+
+        if (games.isEmpty() && !showAllApps) {
+            TextView note = text("Kategori game tidak terdeteksi otomatis. Berikut aplikasi pengguna yang bisa dibuka.", 10, muted, false);
+            note.setLineSpacing(dp(2), 1f);
+            gameList.addView(note, match());
+        }
+
+        int count = 0;
+        for (ResolveInfo info : shown) {
+            if (count >= 30) break;
+            addGameRow(info);
+            count++;
+        }
+        if (shown.size() > 30) {
+            TextView more = text("Menampilkan 30 dari " + shown.size() + " aplikasi.", 10, muted, false);
+            LinearLayout.LayoutParams mp = match();
+            mp.topMargin = dp(6);
+            gameList.addView(more, mp);
+        }
+    }
+
+    private void addGameRow(ResolveInfo info) {
+        String packageName = info.activityInfo.packageName;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rp = match();
+        rp.topMargin = dp(9);
+        gameList.addView(row, rp);
+
+        ImageView icon = new ImageView(this);
+        try { icon.setImageDrawable(info.loadIcon(getPackageManager())); }
+        catch (Exception ignored) { }
+        row.addView(icon, new LinearLayout.LayoutParams(dp(38), dp(38)));
+
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(10), 0, dp(5), 0);
+        row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
+        copy.addView(text(String.valueOf(info.loadLabel(getPackageManager())), 12, white, true), match());
+        TextView packageText = text(packageName, 8, muted, false);
+        packageText.setMaxLines(1);
+        packageText.setSingleLine(true);
+        copy.addView(packageText, match());
+
+        TextView infoButton = button("INFO", surface2, muted);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(45), dp(34));
+        ilp.leftMargin = dp(4);
+        row.addView(infoButton, ilp);
+        infoButton.setOnClickListener(v -> openAppInfo(packageName));
+
+        TextView launch = button("MAIN", Color.rgb(24, 83, 102), cyan);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(55), dp(34));
+        llp.leftMargin = dp(5);
+        row.addView(launch, llp);
+        launch.setOnClickListener(v -> launchGame(packageName));
+    }
+
+    private void launchGame(String packageName) {
+        try {
+            if (Settings.canDrawOverlays(this)) startOverlayService();
+            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+            if (launch != null) startActivity(launch);
+            else openAppInfo(packageName);
+        } catch (Exception e) {
+            openAppInfo(packageName);
+        }
+    }
+
+    private void openAppInfo(String packageName) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName));
+        startActivity(intent);
     }
 
     private void activateOverlay() {
         if (!Settings.canDrawOverlays(this)) {
-            pendingOverlayPermission = true;
-            Intent intent = new Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getPackageName())
-            );
-            startActivityForResult(intent, REQUEST_OVERLAY);
+            Intent permission = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+            startActivity(permission);
             return;
         }
-
-        if (Build.VERSION.SDK_INT >= 33
-            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3001);
             return;
         }
         startOverlayService();
+        refreshOverlayStatus();
     }
 
     private void startOverlayService() {
-        if (!Settings.canDrawOverlays(this)) {
-            refreshStatus();
-            return;
-        }
-        Intent intent = new Intent(this, OverlayService.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent);
-        } else {
-            startService(intent);
-        }
-        refreshStatus();
+        if (!Settings.canDrawOverlays(this)) return;
+        Intent service = new Intent(this, OverlayService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
+        else startService(service);
     }
 
     private void stopOverlay() {
         stopService(new Intent(this, OverlayService.class));
-        getSharedPreferences("game_space", MODE_PRIVATE)
-            .edit().putBoolean("overlay_running", false).apply();
-        refreshStatus();
+        refreshOverlayStatus();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_OVERLAY) {
-            pendingOverlayPermission = false;
-            refreshStatus();
-            if (Settings.canDrawOverlays(this)) {
-                startOverlayService();
+    private void toggleFocusMode() {
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (!manager.isNotificationPolicyAccessGranted()) {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+            return;
+        }
+        android.content.SharedPreferences prefs = getSharedPreferences("gamespace_x", MODE_PRIVATE);
+        boolean active = prefs.getBoolean("focus_active", false);
+        try {
+            if (!active) {
+                prefs.edit().putInt("previous_filter", manager.getCurrentInterruptionFilter())
+                    .putBoolean("focus_active", true).apply();
+                manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+            } else {
+                int previous = prefs.getInt("previous_filter", NotificationManager.INTERRUPTION_FILTER_ALL);
+                manager.setInterruptionFilter(previous);
+                prefs.edit().putBoolean("focus_active", false).apply();
             }
+        } catch (SecurityException ignored) { }
+        refreshFocusButton();
+    }
+
+    private void refreshFocusButton() {
+        if (focusButton == null) return;
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        boolean allowed = manager.isNotificationPolicyAccessGranted();
+        boolean active = getSharedPreferences("gamespace_x", MODE_PRIVATE).getBoolean("focus_active", false);
+        focusButton.setText(active ? "FOKUS AKTIF" : (allowed ? "AKTIFKAN FOKUS" : "IZINKAN DND"));
+        focusButton.setTextColor(active ? green : cyan);
+        focusButton.setBackground(round(active ? Color.rgb(24, 74, 65) : surface2, 11));
+    }
+
+    private void requestBrightnessPermission() {
+        if (!Settings.System.canWrite(this)) {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } else {
+            refreshBrightness();
         }
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_NOTIFICATIONS) {
-            startOverlayService();
+    private void refreshBrightness() {
+        if (brightnessBar == null || brightnessValue == null) return;
+        boolean allowed = Settings.System.canWrite(this);
+        try {
+            int raw = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
+            int pct = Math.max(0, Math.min(100, Math.round(raw / 2.55f)));
+            ignoreBrightnessCallback = true;
+            brightnessBar.setProgress(pct);
+            brightnessValue.setText(pct + "%");
+            ignoreBrightnessCallback = false;
+            brightnessBar.setEnabled(allowed);
+        } catch (Exception ignored) { }
+    }
+
+    private void refreshDeviceStats() {
+        if (statBattery == null) return;
+        Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int level = -1, temp = -1;
+        if (battery != null) {
+            int raw = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+            level = scale > 0 ? Math.round(raw * 100f / scale) : raw;
+            temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
         }
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(memory);
+        long availableMb = memory.availMem / (1024L * 1024L);
+        statBattery.setText(level >= 0 ? level + "%" : "--");
+        statTemp.setText(temp >= 0 ? String.format(Locale.US, "%.1f°", temp / 10f) : "--");
+        statRam.setText(availableMb + " MB");
     }
 
-    private void refreshStatus() {
-        if (permissionStatus == null) return;
-        boolean allowed = Settings.canDrawOverlays(this);
-        permissionStatus.setText(allowed ? "●  IZIN OVERLAY SUDAH AKTIF" : "○  IZIN OVERLAY BELUM AKTIF");
-        permissionStatus.setTextColor(allowed ? cyan : Color.rgb(255, 190, 105));
-        boolean running = getSharedPreferences("game_space", MODE_PRIVATE)
-            .getBoolean("overlay_running", false);
-        serviceStatus.setText(running ? "●  Floating panel sedang berjalan" : "Panel belum aktif");
-        serviceStatus.setTextColor(running ? cyan : muted);
+    private void refreshOverlayStatus() {
+        if (overlayStatus == null) return;
+        boolean active = getSharedPreferences("game_space", MODE_PRIVATE).getBoolean("overlay_running", false);
+        overlayStatus.setText(active ? "●  Floating panel aktif" : "○  Floating panel belum aktif");
+        overlayStatus.setTextColor(active ? green : muted);
     }
 
-    private void addToolRow(LinearLayout parent, String number, String heading, String detail) {
+    private void openSettings(String preferred, String fallback) {
+        try { startActivity(new Intent(preferred)); }
+        catch (Exception e) { startActivity(new Intent(fallback)); }
+    }
+
+    private TextView statCard(LinearLayout parent, String title, String value, String caption) {
+        LinearLayout item = card(surface, 14);
+        item.setPadding(dp(10), dp(12), dp(10), dp(11));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(86), 1f);
+        if (parent.getChildCount() > 0) lp.leftMargin = dp(7);
+        parent.addView(item, lp);
+        TextView t = text(title, 8, muted, true);
+        t.setLetterSpacing(.03f);
+        item.addView(t, match());
+        TextView v = text(value, 17, cyan, true);
+        LinearLayout.LayoutParams vp = match();
+        vp.topMargin = dp(7);
+        item.addView(v, vp);
+        TextView c = text(caption, 8, muted, false);
+        item.addView(c, match());
+        if (title.equals("BATERAI")) statBattery = v;
+        if (title.equals("SUHU")) statTemp = v;
+        if (title.equals("RAM TERSEDIA")) statRam = v;
+        return v;
+    }
+
+    private void sectionTitle(LinearLayout root, String title, String subtitle) {
+        space(root, 22);
+        TextView heading = text(title, 12, white, true);
+        heading.setLetterSpacing(.06f);
+        root.addView(heading, match());
+        TextView sub = text(subtitle, 10, muted, false);
+        LinearLayout.LayoutParams lp = match();
+        lp.topMargin = dp(3);
+        root.addView(sub, lp);
+        space(root, 9);
+    }
+
+    private void addTool(LinearLayout parent, String title, String subtitle, String action, Runnable run) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        parent.addView(row, matchWrap());
-
-        TextView num = text(number, 11, cyan, true);
-        num.setGravity(Gravity.CENTER);
-        GradientDrawable badge = rounded(Color.rgb(27, 69, 88), 10);
-        num.setBackground(badge);
-        row.addView(num, new LinearLayout.LayoutParams(dp(34), dp(34)));
-
+        parent.addView(row, match());
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(12), 0, 0, 0);
         row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
-        copy.addView(text(heading, 14, white, true), matchWrap());
-        TextView detailText = text(detail, 11, muted, false);
-        LinearLayout.LayoutParams detailLp = matchWrap();
-        detailLp.topMargin = dp(3);
-        copy.addView(detailText, detailLp);
+        copy.addView(text(title, 12, white, true), match());
+        TextView detail = text(subtitle, 9, muted, false);
+        LinearLayout.LayoutParams dl = match();
+        dl.topMargin = dp(3);
+        copy.addView(detail, dl);
+        TextView b = button(action, surface2, cyan);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(54), dp(34));
+        bl.leftMargin = dp(8);
+        row.addView(b, bl);
+        b.setOnClickListener(v -> run.run());
     }
 
-    private void addStep(LinearLayout parent, String number, String copy) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.TOP);
-        LinearLayout.LayoutParams lp = matchWrap();
-        lp.bottomMargin = dp(12);
-        parent.addView(row, lp);
-        TextView n = text(number, 12, cyan, true);
-        row.addView(n, new LinearLayout.LayoutParams(dp(24), -2));
-        TextView t = text(copy, 12, white, false);
-        t.setLineSpacing(dp(2), 1f);
-        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-    }
-
-    private void addDivider(LinearLayout parent) {
-        View line = new View(this);
-        line.setBackgroundColor(Color.rgb(39, 59, 76));
+    private void line(LinearLayout parent) {
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.rgb(38, 57, 75));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
-        lp.topMargin = dp(12);
-        lp.bottomMargin = dp(12);
-        parent.addView(line, lp);
-    }
-
-    private TextView actionButton(String label, int fill, int foreground) {
-        TextView view = text(label, 13, foreground, true);
-        view.setGravity(Gravity.CENTER);
-        view.setBackground(rounded(fill, 15));
-        view.setLetterSpacing(0.04f);
-        return view;
+        lp.topMargin = dp(11);
+        lp.bottomMargin = dp(11);
+        parent.addView(divider, lp);
     }
 
     private LinearLayout card(int color, int radius) {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackground(rounded(color, radius));
+        layout.setBackground(round(color, radius));
         return layout;
     }
 
-    private GradientDrawable rounded(int color, int radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(radius));
-        return drawable;
+    private TextView button(String value, int fill, int foreground) {
+        TextView view = text(value, 9, foreground, true);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(5), 0, dp(5), 0);
+        view.setBackground(round(fill, 11));
+        view.setLetterSpacing(.02f);
+        return view;
     }
 
     private TextView text(String value, int size, int color, boolean bold) {
@@ -303,21 +570,21 @@ public class MainActivity extends Activity {
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setFontFeatureSettings("kern");
         if (bold) view.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         return view;
     }
 
-    private LinearLayout.LayoutParams matchWrap() {
-        return new LinearLayout.LayoutParams(-1, -2);
+    private GradientDrawable round(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        return drawable;
     }
 
-    private void addSpace(LinearLayout parent, int height) {
-        View spacer = new View(this);
-        parent.addView(spacer, new LinearLayout.LayoutParams(1, dp(height)));
+    private LinearLayout.LayoutParams match() { return new LinearLayout.LayoutParams(-1, -2); }
+    private LinearLayout.LayoutParams wrap() { return new LinearLayout.LayoutParams(-2, -2); }
+    private void space(LinearLayout parent, int h) {
+        parent.addView(new View(this), new LinearLayout.LayoutParams(1, dp(h)));
     }
-
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
+    private int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
 }
