@@ -391,6 +391,15 @@ public class MainActivity extends Activity {
         refreshOverlayStatus();
     }
 
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 3001) {
+            startOverlayService();
+            refreshOverlayStatus();
+        }
+    }
+
     private void startOverlayService() {
         if (!Settings.canDrawOverlays(this)) return;
         Intent service = new Intent(this, OverlayService.class);
