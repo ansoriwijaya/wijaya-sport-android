@@ -31,7 +31,7 @@ public class OverlayService extends Service {
 
     private final int cyan = Color.rgb(80, 223, 247);
     private final int white = Color.rgb(239, 248, 255);
-    private final int muted = Color.rgb(155, 181, 201);
+    private final int mutedText = Color.rgb(155, 181, 201);
     private final int panelColor = Color.rgb(13, 27, 43);
 
     private WindowManager windowManager;
@@ -46,7 +46,7 @@ public class OverlayService extends Service {
     private boolean timerRunning = false;
     private long timerStartedAt = 0L;
     private long timerAccumulated = 0L;
-    private boolean muted = false;
+    private boolean isMuted = false;
 
     private final Runnable timerTicker = new Runnable() {
         @Override
@@ -217,7 +217,7 @@ public class OverlayService extends Service {
         header.addView(close, new LinearLayout.LayoutParams(dp(32), dp(30)));
         close.setOnClickListener(v -> hidePanel());
 
-        TextView sub = label("FLOATING CONTROL  •  AKTIF", 9, muted, true);
+        TextView sub = label("FLOATING CONTROL  •  AKTIF", 9, mutedText, true);
         sub.setLetterSpacing(0.05f);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
         subLp.topMargin = dp(3);
@@ -236,7 +236,7 @@ public class OverlayService extends Service {
         rowLp.topMargin = dp(9);
         panel.addView(volumeRow, rowLp);
         addWeightedButton(volumeRow, "VOL −", () -> adjustVolume(AudioManager.ADJUST_LOWER));
-        addWeightedButton(volumeRow, muted ? "UNMUTE" : "MUTE", this::toggleMute);
+        addWeightedButton(volumeRow, isMuted ? "UNMUTE" : "MUTE", this::toggleMute);
         addWeightedButton(volumeRow, "VOL +", () -> adjustVolume(AudioManager.ADJUST_RAISE));
 
         LinearLayout timerRow = new LinearLayout(this);
@@ -331,17 +331,17 @@ public class OverlayService extends Service {
     private void adjustVolume(int direction) {
         AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0);
-        if (muted) muted = false;
+        if (isMuted) isMuted = false;
     }
 
     private void toggleMute() {
         AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         audio.adjustStreamVolume(
             AudioManager.STREAM_MUSIC,
-            muted ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_MUTE,
+            isMuted ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_MUTE,
             0
         );
-        muted = !muted;
+        isMuted = !isMuted;
         if (panel != null) {
             // The next panel opening will also show the current state.
             panel.invalidate();
