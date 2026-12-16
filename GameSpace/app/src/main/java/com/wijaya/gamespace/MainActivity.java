@@ -114,7 +114,8 @@ public class MainActivity extends Activity {
         space(root,17);TextView disclaimer=text("BATASAN ANDROID\nTidak ada overclock CPU/GPU, perubahan batas suhu, pembuka FPS, atau penghentian paksa aplikasi lain. Pengelolaan aplikasi dilakukan melalui Pengaturan Android. Voice FX memproses rekaman lokal, bukan mikrofon virtual untuk voice chat. Perekam layar V3 menyimpan video tanpa audio game.",9,MUTED,false);
         disclaimer.setLineSpacing(dp(3),1f);root.addView(disclaimer,match());
         TextView footer=text("WIJAYA GAME SPACE X  •  3.1.0",9,MUTED,true);footer.setGravity(Gravity.CENTER);LinearLayout.LayoutParams fl=match();fl.topMargin=dp(20);root.addView(footer,fl);
-        if(Build.VERSION.SDK_INT>=30){scroll.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);return insets;});}\n        setContentView(scroll);renderGames();refreshStats();refreshStatus();refreshBrightness();
+        if(Build.VERSION.SDK_INT>=30){scroll.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);return insets;});}
+        setContentView(scroll);renderGames();refreshStats();refreshStatus();refreshBrightness();
     }
 
     private void profileButton(LinearLayout row,String label,String key){TextView b=button(label,SURFACE2,WHITE);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(38),1);if(row.getChildCount()>0)lp.leftMargin=dp(5);row.addView(b,lp);b.setOnClickListener(v->applyProfile(key));}
