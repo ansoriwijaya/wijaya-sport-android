@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
             safeSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
             toast("Aktifkan akses Jangan Ganggu, lalu pilih profil lagi untuk menerapkannya.");
         } else if("competitive".equals(key))setFocus(true);
-        else if("saving".equals(key))setFocus(false);
+        else setFocus(false);
         refreshStatus();
     }
 
