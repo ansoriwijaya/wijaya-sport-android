@@ -88,6 +88,10 @@ public class MainActivity extends Activity {
         toggle.setOnClickListener(v->{showFavoritesOnly=!showFavoritesOnly;toggle.setText(showFavoritesOnly?"SEMUA APLIKASI":"FAVORIT SAJA");scope.setText(showFavoritesOnly?"FAVORIT TERSIMPAN":"SEMUA GAME & APLIKASI");renderGames();});
         gameList=new LinearLayout(this);gameList.setOrientation(1);LinearLayout.LayoutParams gl=match();gl.topMargin=dp(3);library.addView(gameList,gl);
 
+        section(root,"AKSES LANJUTAN","Hubungkan Shizuku untuk fitur tambahan yang didukung perangkat.");
+        LinearLayout shizukuCard=card(SURFACE,16);shizukuCard.setPadding(dp(12),dp(10),dp(12),dp(10));root.addView(shizukuCard,match());
+        tool(shizukuCard,"SHIZUKU ACCESS","Status layanan dan persetujuan akses khusus","BUKA",()->startActivity(new Intent(this,ShizukuAccessActivity.class)));
+
         section(root,"KONTROL GAMING","Fitur yang berjalan melalui akses resmi Android.");
         LinearLayout controls=card(SURFACE,16);controls.setPadding(dp(12),dp(10),dp(12),dp(10));root.addView(controls,match());
         tool(controls,"FOCUS SHIELD","Mode Jangan Ganggu ketika bermain","ATUR",this::toggleFocus);
