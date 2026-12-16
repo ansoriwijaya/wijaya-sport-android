@@ -122,9 +122,16 @@ public class MainActivity extends Activity {
     private void applyProfile(String key){
         getSharedPreferences("wgs3",MODE_PRIVATE).edit().putString("profile",key).apply();
         int brightness="competitive".equals(key)?82:("saving".equals(key)?35:60);
-        if(Settings.System.canWrite(this))setBrightness(brightness);else toast("Izinkan kontrol kecerahan untuk menerapkan pengaturan layar.");
-        if("competitive".equals(key))setFocus(true);else if("saving".equals(key))setFocus(false);
-        refreshStatus();toast("Profil sesi disimpan.");
+        if(Settings.System.canWrite(this))setBrightness(brightness);
+        else toast("Profil tersimpan, tetapi kecerahan belum berubah karena izin belum aktif.");
+        boolean needsFocus=!"balanced".equals(key);
+        NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if(needsFocus&&!nm.isNotificationPolicyAccessGranted()){
+            safeSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+            toast("Aktifkan akses Jangan Ganggu, lalu pilih profil lagi untuk menerapkannya.");
+        } else if("competitive".equals(key))setFocus(true);
+        else if("saving".equals(key))setFocus(false);
+        refreshStatus();
     }
 
     private void renderGames(){
