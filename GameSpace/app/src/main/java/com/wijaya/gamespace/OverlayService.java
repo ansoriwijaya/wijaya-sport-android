@@ -40,7 +40,7 @@ public class OverlayService extends Service {
     private final Runnable ticker=new Runnable(){public void run(){updateMetrics();if(panel!=null)handler.postDelayed(this,5000);}};
     private final Runnable clock=new Runnable(){public void run(){if(timer!=null)timer.setText(formatTime(elapsed()));if(timerRunning)handler.postDelayed(this,1000);}};
 
-    @Override public void onCreate(){super.onCreate();wm=(WindowManager)getSystemService(WINDOW_SERVICE);}
+    @Override public void onCreate(){super.onCreate();wm=(WindowManager)getSystemService(WINDOW_SERVICE);restoreTimer();}
     @Override public int onStartCommand(Intent intent,int flags,int startId){if(intent!=null&&STOP.equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
         if(!Settings.canDrawOverlays(this)){stopSelf();return START_NOT_STICKY;}showNotification();if(bubble==null)showBubble();
         getSharedPreferences("game_space",MODE_PRIVATE).edit().putBoolean("overlay_running",true).apply();return START_STICKY;}
@@ -102,7 +102,7 @@ public class OverlayService extends Service {
     private String focusName(){return getSharedPreferences("wgs3",MODE_PRIVATE).getBoolean("focus_active",false)?"FOCUS ON":"FOCUS SHIELD";}
     private void setBrightness(int p){try{Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS_MODE,Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,Math.max(8,Math.min(255,Math.round(p*2.55f))));}catch(Exception ignored){}}
     private void updateMetrics(){if(metrics==null)return;Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));int level=-1,temp=-1;if(b!=null){int raw=b.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=b.getIntExtra(BatteryManager.EXTRA_SCALE,100);if(raw>=0&&scale>0)level=Math.round(raw*100f/scale);temp=b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);}
-        ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);metrics.setText("RAM "+String.format(Locale.US,"%.1f GB",m.availMem/1073741824f)+"  •  BAT "+(level<0?"--":level+"%")+"  •  SUHU BATERAI "+(temp<0?"--":String.format(Locale.US,"%.1f°",temp/10f)));}
+        ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);metrics.setText("RAM "+String.format(Locale.US,"%.1f GB",m.availMem/1073741824f)+"  •  BAT "+(level<0?"--":level+"%")+"  •  SUHU BATERAI "+(temp<0?"--":String.format(Locale.US,"%.1f°C",temp/10f)));}
     private void addButton(LinearLayout row,String text,Runnable action){TextView b=small(text,PANEL2,WHITE);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);if(row.getChildCount()>0)lp.leftMargin=dp(5);row.addView(b,lp);b.setOnClickListener(v->action.run());}
     private TextView small(String s,int bg,int fg){TextView t=label(s,8,fg,true);t.setGravity(Gravity.CENTER);t.setBackground(round(bg,9));return t;}
     private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));return t;}
@@ -110,15 +110,15 @@ public class OverlayService extends Service {
     private void toggleMute(){((AudioManager)getSystemService(AUDIO_SERVICE)).adjustStreamVolume(AudioManager.STREAM_MUSIC,muted?AudioManager.ADJUST_UNMUTE:AudioManager.ADJUST_MUTE,0);muted=!muted;}
     private void openActivity(Class<?> c){try{startActivity(new Intent(this,c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}}
     private void openSettings(String action){try{startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception e){Toast.makeText(this,"Pengaturan tidak tersedia.",Toast.LENGTH_SHORT).show();}}
-    private void toggleTimer(){if(timerRunning){timerAccum+=System.currentTimeMillis()-timerStart;timerRunning=false;handler.removeCallbacks(clock);}else{timerStart=System.currentTimeMillis();timerRunning=true;handler.removeCallbacks(clock);handler.post(clock);}if(timer!=null)timer.setText(formatTime(elapsed()));}
-    private void resetTimer(){timerRunning=false;timerStart=0;timerAccum=0;handler.removeCallbacks(clock);if(timer!=null)timer.setText("00:00");}
-    private long elapsed(){return timerAccum+(timerRunning?System.currentTimeMillis()-timerStart:0);}
+    private void toggleTimer(){if(timerRunning){timerAccum+=System.currentTimeMillis()-timerStart;timerRunning=false;handler.removeCallbacks(clock);}else{timerStart=System.currentTimeMillis();timerRunning=true;handler.removeCallbacks(clock);handler.post(clock);}persistTimer();if(timer!=null)timer.setText(formatTime(elapsed()));}
+    private void resetTimer(){timerRunning=false;timerStart=0;timerAccum=0;handler.removeCallbacks(clock);persistTimer();if(timer!=null)timer.setText("00:00");}
+    private void restoreTimer(){android.content.SharedPreferences p=getSharedPreferences("wgs3",MODE_PRIVATE);timerAccum=Math.max(0,p.getLong("timer_accum",0));timerRunning=p.getBoolean("timer_running",false);timerStart=p.getLong("timer_started_at",0);if(timerRunning&&timerStart<=0){timerRunning=false;timerStart=0;}if(!timerRunning)timerStart=0;}\n    private void persistTimer(){getSharedPreferences("wgs3",MODE_PRIVATE).edit().putLong("timer_accum",timerAccum).putBoolean("timer_running",timerRunning).putLong("timer_started_at",timerRunning?timerStart:0).apply();}\n    private long elapsed(){return timerAccum+(timerRunning?Math.max(0,System.currentTimeMillis()-timerStart):0);}
     private String formatTime(long ms){long s=Math.max(0,ms/1000),h=s/3600,m=(s%3600)/60,r=s%60;return h>0?String.format(Locale.US,"%02d:%02d:%02d",h,m,r):String.format(Locale.US,"%02d:%02d",m,r);}
     private GradientDrawable round(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
     private GradientDrawable circle(){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(130,242,255),CYAN,Color.rgb(36,151,201)});d.setShape(GradientDrawable.OVAL);d.setStroke(dp(2),Color.rgb(235,253,255));return d;}
     private void hidePanel(){handler.removeCallbacks(ticker);if(rootView!=null){try{wm.removeView(rootView);}catch(Exception ignored){}}panel=null;rootView=null;metrics=null;timer=null;focusButton=null;profileLabel=null;}
     private int dp(float v){return(int)(v*getResources().getDisplayMetrics().density+.5f);}
     private void removeViews(){hidePanel();if(bubble!=null){try{wm.removeView(bubble);}catch(Exception ignored){}bubble=null;}}
-    @Override public void onDestroy(){removeViews();handler.removeCallbacksAndMessages(null);getSharedPreferences("game_space",MODE_PRIVATE).edit().putBoolean("overlay_running",false).apply();stopForeground(true);super.onDestroy();}
+    @Override public void onDestroy(){persistTimer();removeViews();handler.removeCallbacksAndMessages(null);getSharedPreferences("game_space",MODE_PRIVATE).edit().putBoolean("overlay_running",false).apply();stopForeground(true);super.onDestroy();}
     @Override public IBinder onBind(Intent i){return null;}
 }
