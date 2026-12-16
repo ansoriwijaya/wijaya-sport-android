@@ -1,9 +1,9 @@
-name: Build Wijaya Game Space X 3.0 APK
+name: Build Wijaya Game Space X 3.1 APK
 on:
   workflow_dispatch:
   push:
     branches:
-      - gamespace-v3
+      - gamespace-v3\n      - gamespace-v3.1
     paths:
       - 'GameSpace/**'
       - '.github/workflows/build-game-space.yml'
@@ -38,7 +38,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Wijaya-Game-Space-X-3.0.0-debug-APK
+          name: Wijaya-Game-Space-X-3.1.0-debug-APK
           path: GameSpace/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
