@@ -3,7 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - gamespace-v3\n      - gamespace-v3.1
+      - gamespace-v3
+      - gamespace-v3.1
     paths:
       - 'GameSpace/**'
       - '.github/workflows/build-game-space.yml'
