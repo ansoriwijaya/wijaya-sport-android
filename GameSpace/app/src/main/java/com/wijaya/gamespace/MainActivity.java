@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         if(gameList==null)return;gameList.removeAllViews();
         Intent q=new Intent(Intent.ACTION_MAIN);q.addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> results=getPackageManager().queryIntentActivities(q,0);
-        ArrayList<ResolveInfo> apps=new ArrayList<>(),games=new ArrayList<>();
+        ArrayList<ResolveInfo> apps=new ArrayList<>();
         for(ResolveInfo ri:results){if(ri.activityInfo==null||getPackageName().equals(ri.activityInfo.packageName))continue;
             ApplicationInfo ai=ri.activityInfo.applicationInfo;if((ai.flags&ApplicationInfo.FLAG_SYSTEM)!=0)continue;apps.add(ri);}
         Comparator<ResolveInfo> byName=(a,b)->Collator.getInstance(new Locale("id","ID")).compare(String.valueOf(a.loadLabel(getPackageManager())),String.valueOf(b.loadLabel(getPackageManager())));
@@ -138,7 +138,8 @@ public class MainActivity extends Activity {
         Set<String> favourites=new HashSet<>(getSharedPreferences("wgs3",MODE_PRIVATE).getStringSet("favourites",Collections.emptySet()));
         ArrayList<ResolveInfo> visible=new ArrayList<>();
         for(ResolveInfo ri:src){String name=String.valueOf(ri.loadLabel(getPackageManager())).toLowerCase(Locale.ROOT),pkg=ri.activityInfo.packageName.toLowerCase(Locale.ROOT);
-            if(showFavoritesOnly&&!favourites.contains(ri.activityInfo.packageName))continue;\n            if(searchQuery.isEmpty()||name.contains(searchQuery)||pkg.contains(searchQuery))visible.add(ri);}
+            if(showFavoritesOnly&&!favourites.contains(ri.activityInfo.packageName))continue;
+            if(searchQuery.isEmpty()||name.contains(searchQuery)||pkg.contains(searchQuery))visible.add(ri);}
         if(!showFavoritesOnly&&visible.isEmpty()){gameList.addView(text("Belum ada aplikasi yang cocok. Coba kata kunci lain atau periksa aplikasi yang terpasang.",9,MUTED,false),match());return;}
         Collections.sort(visible,(a,b)->{boolean af=favourites.contains(a.activityInfo.packageName),bf=favourites.contains(b.activityInfo.packageName);return af!=bf?(af?-1:1):byName.compare(a,b);});
         if(visible.isEmpty()){gameList.addView(text("Tidak ada aplikasi yang cocok.",10,MUTED,false),match());return;}
