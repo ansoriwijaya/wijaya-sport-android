@@ -20,7 +20,8 @@ public class ShizukuAccessActivity extends Activity {
     private static final int CYAN = Color.rgb(70,225,244);
     private static final int WHITE = Color.rgb(239,247,255);
     private static final int MUTED = Color.rgb(146,171,194);
-    private TextView status, permission, action;
+    private TextView status, permission, action, diagnostic;
+    private ShizukuBridge bridge;
     private final Shizuku.OnRequestPermissionResultListener permissionListener = (requestCode, grantResult) -> {
         if (requestCode != REQUEST_CODE) return;
         refresh();
@@ -53,7 +54,15 @@ public class ShizukuAccessActivity extends Activity {
         action=button("MINTA IZIN SHIZUKU");
         LinearLayout.LayoutParams ap=match();ap.topMargin=dp(15);card.addView(action,ap);
         action.setOnClickListener(v -> requestAccess());
-        TextView note=label("Catatan: izin Shizuku bukan izin universal. FPS tidak dijamin meningkat; penghentian paksa aplikasi lain dan routing mikrofon langsung ke game tetap bergantung pada Android, perangkat, serta dukungan aplikasi. Fitur ini belum menjalankan perintah privileged apa pun.",11,MUTED,false);
+        TextView inspect=button("UJI JEMBATAN SHIZUKU");
+        LinearLayout.LayoutParams ip=match();ip.topMargin=dp(10);card.addView(inspect,ip);
+        diagnostic=label("Belum ada pemeriksaan. Berikan izin Shizuku, lalu tekan tombol uji.",10,MUTED,false);
+        diagnostic.setPadding(dp(10),dp(10),dp(10),dp(10));
+        diagnostic.setBackground(round(BG,10));
+        diagnostic.setTextIsSelectable(true);
+        LinearLayout.LayoutParams diagp=match();diagp.topMargin=dp(10);card.addView(diagnostic,diagp);
+        inspect.setOnClickListener(v -> runDiagnostics());
+        TextView note=label("Pemeriksaan ini hanya membaca identitas shell serta daftar bantuan GameManager pada perangkat. Tidak mengubah mode game, tidak menghentikan aplikasi, dan tidak mengklaim menaikkan FPS. Dukungan perintah berbeda menurut versi Android dan firmware Samsung.",11,MUTED,false);
         note.setPadding(0,dp(18),0,0);note.setLineSpacing(dp(3),1f);root.addView(note,match());
         TextView refresh=button("PERIKSA ULANG STATUS");
         LinearLayout.LayoutParams rp=match();rp.topMargin=dp(16);root.addView(refresh,rp);refresh.setOnClickListener(v->refresh());
@@ -74,6 +83,27 @@ public class ShizukuAccessActivity extends Activity {
         catch (SecurityException e) { Toast.makeText(this,"Permintaan izin tidak dapat dibuka. Periksa Shizuku dan versi aplikasinya.",Toast.LENGTH_LONG).show(); }
     }
 
+    private void runDiagnostics() {
+        if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            requestAccess();
+            return;
+        }
+        diagnostic.setText("Menghubungkan UserService Shizuku…");
+        if (bridge != null) bridge.close();
+        bridge = new ShizukuBridge(this, new ShizukuBridge.Callback() {
+            @Override public void onConnected() {
+                runOnUiThread(() -> diagnostic.setText("Jembatan terhubung. Membaca kemampuan GameManager…"));
+            }
+            @Override public void onDisconnected() {
+                runOnUiThread(() -> diagnostic.setText("Layanan Shizuku terputus. Jalankan kembali Shizuku lalu ulangi."));
+            }
+            @Override public void onResult(String result) {
+                runOnUiThread(() -> diagnostic.setText(result));
+            }
+        });
+        bridge.connect();
+    }
+
     private void refresh() {
         boolean running;
         try { running = Shizuku.pingBinder(); } catch (Exception e) { running=false; }
@@ -89,7 +119,7 @@ public class ShizukuAccessActivity extends Activity {
     }
 
     @Override protected void onResume(){super.onResume();if(status!=null)refresh();}
-    @Override protected void onDestroy(){Shizuku.removeRequestPermissionResultListener(permissionListener);super.onDestroy();}
+    @Override protected void onDestroy(){if(bridge!=null)bridge.close();Shizuku.removeRequestPermissionResultListener(permissionListener);super.onDestroy();}
     private TextView label(String value,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private TextView button(String value){TextView t=label(value,12,Color.rgb(3,24,34),true);t.setGravity(Gravity.CENTER);t.setBackground(round(CYAN,11));t.setPadding(dp(10),dp(12),dp(10),dp(12));return t;}
     private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
