@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
         pitch.addView(text("SIAP UNTUK",11,CYAN,true),match());
         TextView big=text("PENGALAMAN\nGAMING\nTERBAIK!",22,WHITE,true);big.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));big.setLineSpacing(dp(1),1f);LinearLayout.LayoutParams bp=match();bp.topMargin=dp(4);pitch.addView(big,bp);
         TextView desc=text("Semua kontrol bermain dalam satu tempat.",10,MUTED,false);desc.setLineSpacing(dp(3),1f);LinearLayout.LayoutParams descp=match();descp.topMargin=dp(8);pitch.addView(desc,descp);
-        TextView helmet=text("◈",94,CYAN,true);helmet.setGravity(Gravity.CENTER);helmet.setShadowLayer(22,0,0,BLUE);art.addView(helmet,new LinearLayout.LayoutParams(dp(112),dp(142)));
+        ImageView helmet=new ImageView(this);helmet.setImageResource(R.drawable.gaming_hero);helmet.setScaleType(ImageView.ScaleType.FIT_CENTER);art.addView(helmet,new LinearLayout.LayoutParams(dp(126),dp(142)));
         TextView play=button("▶   MAIN SEKARANG",CYAN,BG,14);play.setBackground(outline(Color.rgb(0,62,100),CYAN,12,2));LinearLayout.LayoutParams playp=new LinearLayout.LayoutParams(-1,dp(48));playp.topMargin=dp(14);hero.addView(play,playp);play.setOnClickListener(v->jump(gameSection));
         space(root,12);
 
