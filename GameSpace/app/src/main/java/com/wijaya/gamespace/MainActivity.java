@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private TextView batteryValue,tempValue,ramValue,overlayValue,profileValue,brightnessLabel;
     private SeekBar brightnessBar;
     private String searchQuery="",pendingLaunch;
-    private boolean showAllApps,pendingOverlay;
+    private boolean showFavoritesOnly,pendingOverlay;
 
     @Override protected void onCreate(Bundle state){super.onCreate(state);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);buildUi();}
     @Override protected void onResume(){super.onResume();refreshStats();refreshStatus();refreshBrightness();if(gameList!=null)renderGames();
@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(20),dp(18),dp(28));scroll.addView(root);
         TextView eyebrow=text("W I J A Y A   /   G A M I N G   S Y S T E M",9,CYAN,true);eyebrow.setLetterSpacing(.13f);root.addView(eyebrow,match());
         TextView title=text("GAME SPACE",31,WHITE,true);title.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));LinearLayout.LayoutParams tl=match();tl.topMargin=dp(4);root.addView(title,tl);
-        root.addView(text("X  •  VERSI 3.0.0  /  GAMING COMPANION",10,MUTED,true),match());
+        root.addView(text("X  •  VERSI 3.1.0  /  GAMING COMPANION",10,MUTED,true),match());
 
         space(root,16);LinearLayout stats=new LinearLayout(this);stats.setOrientation(0);root.addView(stats,match());
         batteryValue=stat(stats,"BATERAI","--");tempValue=stat(stats,"SUHU BATERAI","--");ramValue=stat(stats,"RAM BEBAS","--");
@@ -83,9 +83,9 @@ public class MainActivity extends Activity {
         search.setTextSize(12);search.setPadding(dp(11),0,dp(11),0);search.setBackground(round(SURFACE2,10));library.addView(search,new LinearLayout.LayoutParams(-1,dp(41)));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){} public void onTextChanged(CharSequence s,int st,int before,int count){searchQuery=s==null?"":s.toString().trim().toLowerCase(Locale.ROOT);renderGames();} public void afterTextChanged(Editable e){}});
         LinearLayout libHead=new LinearLayout(this);libHead.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams lhp=match();lhp.topMargin=dp(9);library.addView(libHead,lhp);
-        TextView scope=text("GAME OTOMATIS",9,CYAN,true);libHead.addView(scope,new LinearLayout.LayoutParams(0,-2,1));
-        TextView toggle=button("SEMUA APLIKASI",SURFACE2,WHITE);libHead.addView(toggle,new LinearLayout.LayoutParams(dp(128),dp(33)));
-        toggle.setOnClickListener(v->{showAllApps=!showAllApps;toggle.setText(showAllApps?"HANYA GAME":"SEMUA APLIKASI");scope.setText(showAllApps?"SEMUA APLIKASI":"GAME OTOMATIS");renderGames();});
+        TextView scope=text("SEMUA GAME & APLIKASI",9,CYAN,true);libHead.addView(scope,new LinearLayout.LayoutParams(0,-2,1));
+        TextView toggle=button("FAVORIT SAJA",SURFACE2,WHITE);libHead.addView(toggle,new LinearLayout.LayoutParams(dp(128),dp(33)));
+        toggle.setOnClickListener(v->{showFavoritesOnly=!showFavoritesOnly;toggle.setText(showFavoritesOnly?"SEMUA APLIKASI":"FAVORIT SAJA");scope.setText(showFavoritesOnly?"FAVORIT TERSIMPAN":"SEMUA GAME & APLIKASI");renderGames();});
         gameList=new LinearLayout(this);gameList.setOrientation(1);LinearLayout.LayoutParams gl=match();gl.topMargin=dp(3);library.addView(gameList,gl);
 
         section(root,"KONTROL GAMING","Fitur yang berjalan melalui akses resmi Android.");
@@ -113,8 +113,8 @@ public class MainActivity extends Activity {
 
         space(root,17);TextView disclaimer=text("BATASAN ANDROID\nTidak ada overclock CPU/GPU, perubahan batas suhu, pembuka FPS, atau penghentian paksa aplikasi lain. Pengelolaan aplikasi dilakukan melalui Pengaturan Android. Voice FX memproses rekaman lokal, bukan mikrofon virtual untuk voice chat. Perekam layar V3 menyimpan video tanpa audio game.",9,MUTED,false);
         disclaimer.setLineSpacing(dp(3),1f);root.addView(disclaimer,match());
-        TextView footer=text("WIJAYA GAME SPACE X  •  3.0.0",9,MUTED,true);footer.setGravity(Gravity.CENTER);LinearLayout.LayoutParams fl=match();fl.topMargin=dp(20);root.addView(footer,fl);
-        setContentView(scroll);renderGames();refreshStats();refreshStatus();refreshBrightness();
+        TextView footer=text("WIJAYA GAME SPACE X  •  3.1.0",9,MUTED,true);footer.setGravity(Gravity.CENTER);LinearLayout.LayoutParams fl=match();fl.topMargin=dp(20);root.addView(footer,fl);
+        if(Build.VERSION.SDK_INT>=30){scroll.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);return insets;});}\n        setContentView(scroll);renderGames();refreshStats();refreshStatus();refreshBrightness();
     }
 
     private void profileButton(LinearLayout row,String label,String key){TextView b=button(label,SURFACE2,WHITE);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(38),1);if(row.getChildCount()>0)lp.leftMargin=dp(5);row.addView(b,lp);b.setOnClickListener(v->applyProfile(key));}
@@ -132,14 +132,14 @@ public class MainActivity extends Activity {
         List<ResolveInfo> results=getPackageManager().queryIntentActivities(q,0);
         ArrayList<ResolveInfo> apps=new ArrayList<>(),games=new ArrayList<>();
         for(ResolveInfo ri:results){if(ri.activityInfo==null||getPackageName().equals(ri.activityInfo.packageName))continue;
-            ApplicationInfo ai=ri.activityInfo.applicationInfo;if((ai.flags&ApplicationInfo.FLAG_SYSTEM)!=0)continue;apps.add(ri);if(ai.category==ApplicationInfo.CATEGORY_GAME)games.add(ri);}
+            ApplicationInfo ai=ri.activityInfo.applicationInfo;if((ai.flags&ApplicationInfo.FLAG_SYSTEM)!=0)continue;apps.add(ri);}
         Comparator<ResolveInfo> byName=(a,b)->Collator.getInstance(new Locale("id","ID")).compare(String.valueOf(a.loadLabel(getPackageManager())),String.valueOf(b.loadLabel(getPackageManager())));
-        Collections.sort(apps,byName);Collections.sort(games,byName);List<ResolveInfo> src=showAllApps||games.isEmpty()?apps:games;
+        Collections.sort(apps,byName);List<ResolveInfo> src=apps;
         Set<String> favourites=new HashSet<>(getSharedPreferences("wgs3",MODE_PRIVATE).getStringSet("favourites",Collections.emptySet()));
         ArrayList<ResolveInfo> visible=new ArrayList<>();
         for(ResolveInfo ri:src){String name=String.valueOf(ri.loadLabel(getPackageManager())).toLowerCase(Locale.ROOT),pkg=ri.activityInfo.packageName.toLowerCase(Locale.ROOT);
-            if(searchQuery.isEmpty()||name.contains(searchQuery)||pkg.contains(searchQuery))visible.add(ri);}
-        if(!showAllApps&&games.isEmpty()){TextView note=text("Kategori game tidak selalu ditandai Android. Untuk itu, daftar aplikasi pengguna ditampilkan agar game tetap bisa ditemukan.",9,MUTED,false);note.setLineSpacing(dp(3),1f);gameList.addView(note,match());}
+            if(showFavoritesOnly&&!favourites.contains(ri.activityInfo.packageName))continue;\n            if(searchQuery.isEmpty()||name.contains(searchQuery)||pkg.contains(searchQuery))visible.add(ri);}
+        if(!showFavoritesOnly&&visible.isEmpty()){gameList.addView(text("Belum ada aplikasi yang cocok. Coba kata kunci lain atau periksa aplikasi yang terpasang.",9,MUTED,false),match());return;}
         Collections.sort(visible,(a,b)->{boolean af=favourites.contains(a.activityInfo.packageName),bf=favourites.contains(b.activityInfo.packageName);return af!=bf?(af?-1:1):byName.compare(a,b);});
         if(visible.isEmpty()){gameList.addView(text("Tidak ada aplikasi yang cocok.",10,MUTED,false),match());return;}
         int n=0;for(ResolveInfo ri:visible){if(n++>=40)break;addGame(ri,favourites.contains(ri.activityInfo.packageName));}
@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
     private void toggleFocus(){NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(!nm.isNotificationPolicyAccessGranted()){safeSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);return;}
         boolean active=getSharedPreferences("wgs3",MODE_PRIVATE).getBoolean("focus_active",false);setFocus(!active);}
     private void setFocus(boolean enable){
-        NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(!nm.isNotificationPolicyAccessGranted())return;
+        NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(!nm.isNotificationPolicyAccessGranted()){safeSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);toast("Izinkan akses Jangan Ganggu terlebih dahulu.");return;}
         android.content.SharedPreferences p=getSharedPreferences("wgs3",MODE_PRIVATE);
         try{boolean old=p.getBoolean("focus_active",false);if(enable&&!old){p.edit().putInt("previous_filter",nm.getCurrentInterruptionFilter()).apply();nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);p.edit().putBoolean("focus_active",true).apply();}
         else if(!enable&&old){nm.setInterruptionFilter(p.getInt("previous_filter",NotificationManager.INTERRUPTION_FILTER_ALL));p.edit().putBoolean("focus_active",false).apply();}}
