@@ -96,3 +96,5 @@ public class ShizukuAccessActivity extends Activity {
     private LinearLayout.LayoutParams match(){return new LinearLayout.LayoutParams(-1,-2);}
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
+
+// Build trigger: Shizuku activity is included in the current branch revision.
