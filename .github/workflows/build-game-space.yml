@@ -1,49 +1,44 @@
-name: Build Wijaya Game Space X APK
-
+name: Build Wijaya Game Space X 3.0 APK
 on:
   workflow_dispatch:
   push:
+    branches:
+      - gamespace-v3
     paths:
       - 'GameSpace/**'
       - '.github/workflows/build-game-space.yml'
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
-
       - name: Install Android platform and build tools
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Build installable debug APK
         working-directory: GameSpace
         run: gradle assembleDebug --stacktrace
-
+      - name: Verify APK output
+        run: test -s GameSpace/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Wijaya-Game-Space-X-2.0.0-debug-APK
+          name: Wijaya-Game-Space-X-3.0.0-debug-APK
           path: GameSpace/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
