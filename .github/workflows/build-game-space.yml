@@ -1,4 +1,4 @@
-name: Build Wijaya Game Space X 3.2 Shizuku APK
+name: Build Wijaya Game Space X 3.3 Neon UI APK
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,7 @@ on:
       - gamespace-v3
       - gamespace-v3.1
       - gamespace-v3.2-shizuku
+      - gamespace-v3.3-ui-redesign
     paths:
       - 'GameSpace/**'
       - '.github/workflows/build-game-space.yml'
@@ -40,7 +41,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Wijaya-Game-Space-X-3.2.0-Shizuku-debug-APK
+          name: Wijaya-Game-Space-X-3.3.0-Neon-UI-debug-APK
           path: GameSpace/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
